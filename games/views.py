@@ -60,7 +60,7 @@ def word_shuffle_game_page(request):
 def start_word_shuffle_session(request):
     """
     Start a Word Shuffle game session.
-    Returns a game session object with initial word to guess.
+    Returns all words for the level that the viewer needs to unscramble.
     
     Query params:
     - game_config_id: ID of the game configuration
@@ -82,45 +82,72 @@ def start_word_shuffle_session(request):
         level = get_object_or_404(GameLevel, id=level_id, game_config=game_config)
         viewer = get_object_or_404(Viewer, id=viewer_id)
         
+        # Prepare level info for display (even if error)
+        level_info = {
+            'level_name': level.name,
+            'time_limit_per_word': level.time_limit_seconds,
+        }
+        
+        # Check if viewer has already completed this level (one attempt per difficulty)
+        event = game_config.event
+        existing_attempt = GameAttempt.objects.filter(
+            viewer=viewer,
+            session__game_config=game_config,
+            session__level=level,
+        ).exists()
+        
+        if existing_attempt:
+            return Response(
+                {
+                    'error': 'You have already completed this difficulty level. Each player can only attempt each difficulty once.',
+                    'game_session': level_info
+                },
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
         # Get all active word content for this level
-        words = GameContent.objects.filter(
+        word_contents = GameContent.objects.filter(
             game_config=game_config,
             level=level,
             content_type='word',
             is_active=True
-        )
+        ).order_by('?')  # Random order
         
-        if not words.exists():
+        if not word_contents.exists():
             return Response(
-                {'error': 'No words available for this level'},
+                {
+                    'error': 'No words available for this level',
+                    'game_session': level_info
+                },
                 status=status.HTTP_404_NOT_FOUND
             )
         
-        # Select a random word
-        selected_word_content = random.choice(words)
-        word = selected_word_content.data.get('word', '').upper()
-        shuffled = shuffle_word(word)
-        
-        # Store session data in memory/cache for this viewer
-        session_data = {
-            'game_config_id': game_config_id,
-            'level_id': level_id,
-            'viewer_id': viewer_id,
-            'correct_word': word,
-            'word_content_id': selected_word_content.id,
-            'points': selected_word_content.points,
-            'start_time': time.time(),
-        }
+        # Prepare all words for the game
+        words_data = []
+        for content in word_contents:
+            word = content.data.get('word', '').upper()
+            shuffled = shuffle_word(word)
+            words_data.append({
+                'id': content.id,
+                'word': word,
+                'shuffled': shuffled,
+                'points': content.points,
+            })
         
         return Response({
             'success': True,
             'game_session': {
-                'shuffled_word': shuffled,
-                'time_limit': level.time_limit_seconds,
+                'words': words_data,
+                'total_words': len(words_data),
+                'time_limit_per_word': level.time_limit_seconds,
                 'level_name': level.name,
                 'game_title': game_config.title,
             },
-            'session_data': session_data,
+            'session_data': {
+                'game_config_id': game_config_id,
+                'level_id': level_id,
+                'viewer_id': viewer_id,
+            },
         }, status=status.HTTP_200_OK)
     
     except Exception as e:
@@ -133,58 +160,84 @@ def start_word_shuffle_session(request):
 @api_view(['POST'])
 def submit_word_shuffle_answer(request):
     """
-    Submit an answer for Word Shuffle game.
+    Submit answers for Word Shuffle game (multiple words in one session).
     
     Expected POST data:
     {
-        "user_answer": "INNOVATION",
-        "correct_word": "INNOVATION",
-        "time_spent": 35,
+        "answers": [
+            {
+                "word_content_id": 1,
+                "user_answer": "INNOVATION",
+                "correct_word": "INNOVATION",
+                "time_spent": 35,
+                "points": 10,
+            },
+            ...
+        ],
+        "total_time_spent": 150,
         "time_limit": 60,
         "game_config_id": 1,
         "level_id": 1,
-        "viewer_id": 1,
-        "word_content_id": 1
+        "viewer_id": 1
     }
     """
     try:
-        user_answer = request.data.get('user_answer', '').strip().upper()
-        correct_word = request.data.get('correct_word', '').strip().upper()
-        time_spent = int(request.data.get('time_spent', 0))
+        answers = request.data.get('answers', [])
+        total_time_spent = int(request.data.get('total_time_spent', 0))
         time_limit = int(request.data.get('time_limit', 60))
         game_config_id = request.data.get('game_config_id')
         level_id = request.data.get('level_id')
         viewer_id = request.data.get('viewer_id')
         
-        if not all([user_answer, correct_word, game_config_id, level_id, viewer_id]):
+        if not all([answers, game_config_id, level_id, viewer_id]):
             return Response(
                 {'error': 'Missing required fields'},
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        # Check if answer is correct
-        is_correct = user_answer == correct_word
-        
-        # Calculate score
-        score = calculate_score(is_correct, time_spent, time_limit)
-        
-        # Prepare game result data
-        game_result = {
-            'word': correct_word,
-            'user_answer': user_answer,
-            'correct': is_correct,
-            'time_spent': time_spent,
-            'time_limit': time_limit,
-            'score': score,
-        }
-        
-        # Try to get or create a game session
+        # Get game data
         game_config = get_object_or_404(GameConfig, id=game_config_id)
         level = get_object_or_404(GameLevel, id=level_id)
         viewer = get_object_or_404(Viewer, id=viewer_id)
-        
-        # Get the event from game_config
         event = game_config.event
+        
+        # Calculate results
+        total_score = 0
+        correct_count = 0
+        game_results = []
+        total_bonus = 0
+        
+        for answer in answers:
+            user_answer = answer.get('user_answer', '').strip().upper()
+            correct_word = answer.get('correct_word', '').strip().upper()
+            time_spent = int(answer.get('time_spent', 0))
+            points = int(answer.get('points', 10))
+            
+            is_correct = user_answer == correct_word
+            if is_correct:
+                correct_count += 1
+            
+            # Calculate score for this word (only if correct)
+            score = points if is_correct else 0
+            
+            # Calculate fast bonus (only if correct and answered in <= 50% of time limit)
+            fast_bonus = 0
+            if is_correct and time_spent <= (time_limit * 0.5):
+                fast_bonus = 2
+                total_bonus += fast_bonus
+            
+            total_score += score + fast_bonus
+            
+            game_results.append({
+                'word_content_id': answer.get('word_content_id'),
+                'word': correct_word,
+                'user_answer': user_answer,
+                'correct': is_correct,
+                'time_spent': time_spent,
+                'points': points,
+                'score': score,
+                'fast_bonus': fast_bonus,
+            })
         
         # Get or create active game session
         session, created = GameSession.objects.get_or_create(
@@ -195,57 +248,37 @@ def submit_word_shuffle_answer(request):
             defaults={'started_by': None}
         )
         
-        # Create or update game attempt
-        attempt, created = GameAttempt.objects.get_or_create(
+        # Update or create game attempt (handles if viewer already has an attempt in this session)
+        attempt, created = GameAttempt.objects.update_or_create(
             session=session,
             viewer=viewer,
             defaults={
-                'score': score,
-                'time_spent_seconds': time_spent,
-                'raw_answers': [game_result],
-                'fastest_correct_time': time_spent if is_correct else None,
+                'score': total_score,
+                'time_spent_seconds': total_time_spent,
+                'raw_answers': game_results,
+                'fastest_correct_time': min([r['time_spent'] for r in game_results if r['correct']], default=None),
             }
         )
-        
-        # If attempt already exists, append to raw_answers
-        if not created:
-            raw_answers = attempt.raw_answers or []
-            if not isinstance(raw_answers, list):
-                raw_answers = [raw_answers]
-            raw_answers.append(game_result)
-            attempt.raw_answers = raw_answers
-            attempt.score += score
-            attempt.time_spent_seconds += time_spent
-            
-            # Update fastest_correct_time for tie-breaking
-            if is_correct:
-                if attempt.fastest_correct_time is None or time_spent < attempt.fastest_correct_time:
-                    attempt.fastest_correct_time = time_spent
-            
-            attempt.save()
         
         # Update RaffleEntry with game_score for game-based raffle
         raffle_entry, entry_created = RaffleEntry.objects.get_or_create(
             event=event,
             viewer=viewer,
-            defaults={'game_score': attempt.score}
+            defaults={'game_score': total_score}
         )
         if not entry_created:
-            raffle_entry.game_score = attempt.score
+            raffle_entry.game_score = total_score
             raffle_entry.save()
         
         return Response({
             'success': True,
             'result': {
-                'is_correct': is_correct,
-                'score': score,
-                'correct_word': correct_word,
-                'user_answer': user_answer,
-                'message': 'Correct! Well done!' if is_correct else f'Wrong! The correct word was: {correct_word}',
-            },
-            'attempt': {
-                'total_score': attempt.score,
-                'attempts_count': len(attempt.raw_answers) if attempt.raw_answers else 1,
+                'total_score': total_score,
+                'correct_count': correct_count,
+                'total_words': len(answers),
+                'total_time_spent': total_time_spent,
+                'total_bonus': total_bonus,
+                'answers': game_results,
             }
         }, status=status.HTTP_200_OK)
     

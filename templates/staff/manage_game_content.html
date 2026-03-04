@@ -39,7 +39,16 @@
                 <h2>{{ level_data.level.name }}</h2>
                 <div class="level-meta">
                     <span class="meta-item">
-                        <strong>Time Limit:</strong> {{ level_data.level.time_limit_seconds }}s
+                        <strong>Time Limit:</strong>
+                        <input 
+                            type="number"
+                            class="time-limit-input"
+                            data-level-id="{{ level_id }}"
+                            value="{{ level_data.level.time_limit_seconds }}"
+                            min="1"
+                            max="600"
+                        />
+                        <span class="time-unit">seconds</span>
                     </span>
                     <span class="meta-item">
                         <strong>Content Count:</strong> <span class="count-badge">{{ level_data.count }}</span>
@@ -129,6 +138,39 @@
     </div>
     {% endif %}
 
+    <!-- Recent Player Scores -->
+    {% if attempts %}
+    <div class="scores-section">
+        <h2>Recent Player Attempts</h2>
+        <div class="scores-table-container">
+            <table class="scores-table">
+                <thead>
+                    <tr>
+                        <th>Player Viewer ID</th>
+                        <th>Level</th>
+                        <th>Score</th>
+                        <th>Time Spent</th>
+                        <th>Date/Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for attempt in attempts %}
+                    <tr>
+                        <td>{{ attempt.viewer_id }}</td>
+                        <td>{{ attempt.session.level.name }}</td>
+                        <td class="score-cell">
+                            <span class="score-badge">{{ attempt.score }}</span>
+                        </td>
+                        <td class="score-cell">{{ attempt.time_spent_seconds }}s</td>
+                        <td>{{ attempt.created_at|date:"M d, H:i" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
     <div class="actions">
         <a href="{% url 'game_settings' %}" class="btn btn-secondary">
             ← Back to Game Settings
@@ -151,7 +193,7 @@
     }
 
     .breadcrumb-link {
-        color: #1a73e8;
+        color: #2d7a3e;
         text-decoration: none;
         cursor: pointer;
     }
@@ -173,7 +215,7 @@
         font-size: 32px;
         font-weight: 600;
         margin: 0 0 10px 0;
-        color: #1a73e8;
+        color: #2d7a3e;
     }
 
     .subtitle {
@@ -183,14 +225,14 @@
     }
 
     .game-overview {
-        background: #f0f7ff;
-        border: 1px solid #d0e8f2;
+        background: white;
+        border: 1px solid #e8e8e8;
         border-radius: 8px;
-        padding: 16px;
+        padding: 20px;
         margin-bottom: 30px;
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 16px;
+        gap: 20px;
     }
 
     .overview-item {
@@ -220,13 +262,13 @@
     }
 
     .badge-active {
-        background: #d4edda;
-        color: #155724;
+        background: #d1f1d9;
+        color: #145a32;
     }
 
     .badge-inactive {
-        background: #f8d7da;
-        color: #721c24;
+        background: #f8e8d8;
+        color: #88420d;
     }
 
     .levels-container {
@@ -238,14 +280,14 @@
 
     .level-section {
         background: white;
-        border: 1px solid #e0e0e0;
+        border: 1px solid #e8e8e8;
         border-radius: 8px;
         overflow: hidden;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     }
 
     .level-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        background: #2d7a3e;
         color: white;
         padding: 16px 20px;
         display: flex;
@@ -277,11 +319,42 @@
         font-weight: 600;
     }
 
-    .count-badge {
+    .time-limit-input {
+        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        color: white;
+        padding: 4px 8px;
+        border-radius: 3px;
+        font-size: 14px;
+        width: 60px;
+        text-align: center;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .time-limit-input:hover {
+        background: rgba(255, 255, 255, 0.25);
+    }
+
+    .time-limit-input:focus {
+        outline: none;
         background: rgba(255, 255, 255, 0.3);
-        padding: 2px 8px;
+        border-color: rgba(255, 255, 255, 0.5);
+        box-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
+    }
+
+    .time-unit {
+        font-size: 12px;
+        opacity: 0.9;
+    }
+
+    .count-badge {
+        background: white;
+        color: #2d7a3e;
+        padding: 4px 10px;
         border-radius: 12px;
         font-weight: 600;
+        border: 1px solid #2d7a3e;
     }
 
     .level-content {
@@ -292,10 +365,10 @@
     }
 
     .add-content-form {
-        background: #f9f9f9;
+        background: white;
         padding: 16px;
         border-radius: 8px;
-        border: 1px solid #f0f0f0;
+        border: 1px solid #e8e8e8;
     }
 
     .add-content-form h3 {
@@ -320,7 +393,7 @@
     .form-input {
         width: 100%;
         padding: 8px 12px;
-        border: 1px solid #ddd;
+        border: 1px solid #e8e8e8;
         border-radius: 4px;
         font-size: 13px;
         font-family: inherit;
@@ -330,14 +403,14 @@
 
     .form-input:focus {
         outline: none;
-        border-color: #1a73e8;
-        box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1);
+        border-color: #2d7a3e;
+        box-shadow: 0 0 0 3px rgba(45, 122, 62, 0.1);
     }
 
     .btn-add {
         width: 100%;
         padding: 10px 16px;
-        background: #1a73e8;
+        background: #2d7a3e;
         color: white;
         border: none;
         border-radius: 4px;
@@ -348,7 +421,7 @@
     }
 
     .btn-add:hover {
-        background: #1557c0;
+        background: #245a2e;
     }
 
     .btn-add:disabled {
@@ -376,7 +449,7 @@
     }
 
     .content-item {
-        background: #f5f5f5;
+        background: white;
         padding: 10px 12px;
         border-radius: 4px;
         display: flex;
@@ -384,13 +457,15 @@
         align-items: center;
         gap: 12px;
         font-size: 13px;
-        border-left: 3px solid #667eea;
+        border-left: 3px solid #2d7a3e;
+        border: 1px solid #e8e8e8;
+        border-left: 3px solid #2d7a3e;
         transition: all 0.3s ease;
         animation: slideUp 0.3s ease;
     }
 
     .content-item:hover {
-        background: #efefef;
+        background: #f9f9f9;
     }
 
     .content-main {
@@ -410,8 +485,8 @@
     }
 
     .content-points {
-        background: #e8f0ff;
-        color: #1a73e8;
+        background: #fef3c7;
+        color: #92400e;
         padding: 2px 8px;
         border-radius: 3px;
         font-weight: 600;
@@ -420,9 +495,9 @@
     }
 
     .btn-delete {
-        background: #ff6b6b;
-        color: white;
-        border: none;
+        background: #f3e8e8;
+        color: #c53030;
+        border: 1px solid #e2c0c0;
         width: 28px;
         height: 28px;
         border-radius: 4px;
@@ -436,7 +511,8 @@
     }
 
     .btn-delete:hover {
-        background: #ee5a52;
+        background: #e8d0d0;
+        color: #a01818;
     }
 
     .empty-message {
@@ -446,7 +522,7 @@
         margin: 0;
         padding: 20px;
         text-align: center;
-        background: #f9f9f9;
+        background: white;
         border-radius: 4px;
     }
 
@@ -458,9 +534,9 @@
     }
 
     .alert-info {
-        background: #d1ecf1;
-        color: #0c5460;
-        border: 1px solid #bee5eb;
+        background: #d1f1d9;
+        color: #145a32;
+        border: 1px solid #a6e9b8;
     }
 
     .actions {
@@ -482,13 +558,82 @@
     }
 
     .btn-secondary {
-        background: #f0f0f0;
-        color: #333;
-        border: 1px solid #ddd;
+        background: white;
+        color: #2d7a3e;
+        border: 1px solid #2d7a3e;
     }
 
     .btn-secondary:hover {
-        background: #e0e0e0;
+        background: #f0f9f5;
+    }
+
+    .scores-section {
+        margin-top: 40px;
+        padding: 20px;
+        background: white;
+        border: 1px solid #e8e8e8;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .scores-section h2 {
+        margin: 0 0 16px 0;
+        font-size: 18px;
+        font-weight: 600;
+        color: #2d7a3e;
+    }
+
+    .scores-table-container {
+        overflow-x: auto;
+        max-height: 400px;
+        overflow-y: auto;
+        border-radius: 4px;
+    }
+
+    .scores-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+    .scores-table thead {
+        background: white;
+        border-bottom: 2px solid #2d7a3e;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
+    .scores-table th {
+        padding: 12px;
+        text-align: left;
+        font-weight: 600;
+        color: #2d7a3e;
+        border-bottom: 2px solid #2d7a3e;
+    }
+
+    .scores-table td {
+        padding: 12px;
+        border-bottom: 1px solid #f0f0f0;
+        color: #333;
+        text-align: left;
+    }
+
+    .scores-table tbody tr:hover {
+        background: #f9f9f9;
+    }
+
+    .score-cell {
+        text-align: center;
+    }
+
+    .score-badge {
+        background: #fef3c7;
+        color: #92400e;
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-weight: 600;
+        display: inline-block;
     }
 
     .loading {
@@ -592,6 +737,28 @@ document.addEventListener('DOMContentLoaded', function() {
         button.addEventListener('click', function() {
             const contentId = this.getAttribute('data-content-id');
             deleteGameContent(contentId);
+        });
+    });
+
+    // Time limit input listeners
+    document.querySelectorAll('.time-limit-input').forEach(input => {
+        input.addEventListener('blur', function() {
+            const levelId = this.getAttribute('data-level-id');
+            const newTime = parseInt(this.value);
+            if (!isNaN(newTime) && newTime > 0 && newTime <= 600) {
+                updateGameLevelTime(levelId, newTime, this);
+            } else {
+                showNotification('Time limit must be between 1 and 600 seconds', 'error');
+                // Reset to previous value
+                location.reload();
+            }
+        });
+
+        // Allow Enter key to save
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                this.blur();
+            }
         });
     });
 });
@@ -772,6 +939,43 @@ function showNotification(message, type) {
         notification.style.animation = 'slideUp 0.3s ease forwards';
         setTimeout(() => notification.remove(), 300);
     }, 3000);
+}
+
+async function updateGameLevelTime(levelId, timeLimit, inputElement) {
+    try {
+        inputElement.disabled = true;
+        inputElement.style.opacity = '0.6';
+
+        const response = await fetch('{% url "update_game_level_time" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken(),
+            },
+            body: JSON.stringify({
+                level_id: levelId,
+                time_limit_seconds: timeLimit,
+            }),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (data.success) {
+            showNotification(`Time limit updated to ${timeLimit} seconds`, 'success');
+        } else {
+            throw new Error(data.error || 'Unknown error');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showNotification('Failed to update time limit: ' + error.message, 'error');
+    } finally {
+        inputElement.disabled = false;
+        inputElement.style.opacity = '1';
+    }
 }
 </script>
 {% endblock %}

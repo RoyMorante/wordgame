@@ -17,4 +17,5 @@ urlpatterns = [
     path('api/staff/toggle-game/', views.toggle_game_status, name='toggle_game_status'),
     path('api/staff/add-game-content/', views.add_game_content, name='add_game_content'),
     path('api/staff/delete-game-content/', views.delete_game_content, name='delete_game_content'),
+    path('api/staff/update-game-level-time/', views.update_game_level_time, name='update_game_level_time'),
 ]

@@ -470,7 +470,7 @@ def manage_game_content(request, game_id):
     if not request.user.is_staff:
         return redirect('exhibitor_login')
     
-    from games.models import GameConfig, GameLevel, GameContent
+    from games.models import GameConfig, GameLevel, GameContent, GameSession, GameAttempt
     
     event = Event.objects.filter(is_active=True).first()
     if not event:
@@ -491,11 +491,18 @@ def manage_game_content(request, game_id):
             'count': content.count(),
         }
     
+    # Get game attempts/scores for this game
+    sessions = GameSession.objects.filter(game_config=game, event=event).order_by('-started_at')
+    attempts = GameAttempt.objects.filter(
+        session__in=sessions
+    ).select_related('viewer', 'session__level').order_by('-created_at')[:100]
+    
     context = {
         'event': event,
         'game': game,
         'levels': levels,
         'content_by_level': content_by_level,
+        'attempts': attempts,
     }
     
     return render(request, 'staff/manage_game_content.html', context)
@@ -590,5 +597,49 @@ def delete_game_content(request):
     
     except GameContent.DoesNotExist:
         return JsonResponse({'error': 'Content not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+
+@login_required
+@csrf_exempt
+@require_POST
+def update_game_level_time(request):
+    """
+    API endpoint to update the time limit for a game level.
+    
+    POST data:
+    - level_id: ID of the level
+    - time_limit_seconds: New time limit in seconds
+    """
+    if not request.user.is_staff:
+        return JsonResponse({'error': 'Unauthorized'}, status=403)
+    
+    from games.models import GameLevel
+    import json
+    
+    try:
+        data = json.loads(request.body)
+        level_id = data.get('level_id')
+        time_limit = data.get('time_limit_seconds')
+        
+        if not level_id or time_limit is None:
+            return JsonResponse({'error': 'Missing required fields'}, status=400)
+        
+        if not isinstance(time_limit, int) or time_limit < 1:
+            return JsonResponse({'error': 'Time limit must be a positive integer'}, status=400)
+        
+        level = GameLevel.objects.get(id=level_id)
+        level.time_limit_seconds = time_limit
+        level.save()
+        
+        return JsonResponse({
+            'success': True,
+            'time_limit_seconds': level.time_limit_seconds,
+            'message': 'Time limit updated successfully',
+        })
+    
+    except GameLevel.DoesNotExist:
+        return JsonResponse({'error': 'Level not found'}, status=404)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)

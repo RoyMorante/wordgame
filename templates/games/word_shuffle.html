@@ -36,6 +36,17 @@
             <!-- Game Content -->
             <div id="gameContent" class="game-screen" style="display: none;">
                 <div class="game-card-main">
+                    <!-- Progress Bar -->
+                    <div class="progress-section">
+                        <div class="progress-info">
+                            <span class="progress-text">Word <span id="currentWordNum">1</span> of <span id="totalWords">5</span></span>
+                            <span class="progress-percentage" id="progressPercentage">0%</span>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill" id="progressBar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
                     <!-- Word Challenge Section -->
                     <div class="challenge-section">
                         <h2 class="challenge-title">Unscramble This Word:</h2>
@@ -65,9 +76,9 @@
                             type="button" 
                             id="submitBtn" 
                             class="btn btn-submit btn-block"
-                            onclick="submitAnswer()"
+                            onclick="submitWord()"
                         >
-                            <span class="btn-icon">✓</span> SUBMIT ANSWER
+                            <span class="btn-icon">✓</span> <span id="submitBtnText">SUBMIT ANSWER</span>
                         </button>
                     </div>
 
@@ -79,14 +90,14 @@
                                 <span class="score-icon">✓</span>
                                 <div class="score-text">
                                     <strong>Correct Answer:</strong>
-                                    <span class="score-points">+10 pts</span>
+                                    <span class="score-points">+<span id="pointsReward">10</span> pts each</span>
                                 </div>
                             </div>
                             <div class="scoring-item bonus">
                                 <span class="score-icon">⚡</span>
                                 <div class="score-text">
                                     <strong>Speed Bonus:</strong>
-                                    <span class="score-points">+2 pts (answered in ≤50% of time)</span>
+                                    <span class="score-points">+2 pts per word (answered in ≤50% of time)</span>
                                 </div>
                             </div>
                         </div>
@@ -107,23 +118,32 @@
                 <div id="resultCard" class="result-card">
                     <div class="result-header">
                         <h2 id="resultTitle" class="result-title"></h2>
+                        <p id="resultSubtitle" class="result-subtitle"></p>
                     </div>
                     <div class="result-body">
-                        <p id="resultMessage" class="result-message"></p>
-                        <div class="result-score-box">
-                            <div class="score-item">
-                                <span class="score-label">Your Score This Round:</span>
-                                <div class="score-display">
-                                    <span id="resultScore" class="score-value">0</span>
-                                    <span class="score-unit">points</span>
-                                </div>
+                        <div class="result-summary">
+                            <div class="summary-item">
+                                <span class="summary-label">Total Correct:</span>
+                                <span id="correctCount" class="summary-value">0</span>
+                                <span class="summary-unit">/ <span id="totalAttempted">5</span></span>
                             </div>
-                            <div class="score-item">
-                                <span class="score-label">Time Taken:</span>
-                                <div class="score-display">
-                                    <span id="resultTime" class="score-value time-value">0</span>
-                                    <span class="score-unit">seconds</span>
-                                </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Total Score:</span>
+                                <span id="resultScore" class="summary-value-large">0</span>
+                                <span class="summary-unit">points</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Time Taken:</span>
+                                <span id="resultTime" class="summary-value-large">0</span>
+                                <span class="summary-unit">seconds</span>
+                            </div>
+                        </div>
+
+                        <!-- Answer Review -->
+                        <div id="answersReview" class="answers-review">
+                            <h3>📋 Your Answers</h3>
+                            <div id="answersList" class="answers-list">
+                                <!-- Answers will be listed here -->
                             </div>
                         </div>
                     </div>
@@ -166,7 +186,7 @@
 
                     <div class="leaderboard-actions">
                         <a href="/raffle/games/" class="btn btn-back">
-                            <span class="btn-icon">←</span> Back to Games
+                            <span class="btn-icon">←</span> Back
                         </a>
                     </div>
                 </div>
@@ -308,6 +328,46 @@
         font-weight: 600;
         margin-bottom: 20px;
         letter-spacing: 0.3px;
+    }
+
+    .progress-section {
+        margin-bottom: 30px;
+    }
+
+    .progress-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        font-size: 0.95rem;
+        color: #666;
+    }
+
+    .progress-text {
+        font-weight: 600;
+        color: #333;
+    }
+
+    .progress-percentage {
+        font-weight: 600;
+        color: #2d7a3e;
+    }
+
+    .progress-bar-container {
+        width: 100%;
+        height: 8px;
+        background: #f0f0f0;
+        border-radius: 4px;
+        overflow: hidden;
+        box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .progress-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #2d7a3e, #45a052);
+        border-radius: 4px;
+        transition: width 0.3s ease;
+        box-shadow: 0 0 8px rgba(45, 122, 62, 0.3);
     }
 
     .shuffled-word-container {
@@ -527,6 +587,54 @@
         font-weight: 600;
     }
 
+    /* Error Screen */
+    .error-screen {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 400px;
+        padding: 30px;
+    }
+
+    .error-card {
+        background: white;
+        border-radius: 8px;
+        padding: 40px;
+        text-align: center;
+        max-width: 500px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        border-left: 6px solid #dc3545;
+    }
+
+    .error-card h2 {
+        color: #dc3545;
+        margin-bottom: 15px;
+        font-size: 1.8rem;
+        font-weight: 700;
+    }
+
+    .error-card p {
+        color: #666;
+        font-size: 1rem;
+        margin-bottom: 25px;
+        line-height: 1.6;
+    }
+
+    .btn-error {
+        background: #dc3545;
+        color: white;
+        padding: 12px 24px;
+        border-radius: 6px;
+        text-decoration: none;
+        display: inline-block;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-error:hover {
+        background: #c82333;
+    }
+
     /* Result Card */
     .result-card {
         border-radius: 8px;
@@ -615,6 +723,142 @@
         font-weight: 600;
         margin-bottom: 5px;
         font-size: 0.85rem;
+    }
+
+    .result-summary {
+        background: #f5f8f7;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 25px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+    }
+
+    .summary-item {
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .summary-label {
+        color: #666;
+        font-size: 0.95rem;
+        font-weight: 600;
+    }
+
+    .summary-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2d7a3e;
+    }
+
+    .summary-value-large {
+        font-size: 2.8rem;
+        font-weight: 700;
+        color: #2d7a3e;
+    }
+
+    .summary-unit {
+        font-size: 0.9rem;
+        color: #999;
+        font-weight: 500;
+    }
+
+    .answers-review {
+        background: #f9f9f9;
+        padding: 20px;
+        border-radius: 8px;
+        border: 1px solid #e0e0e0;
+    }
+
+    .answers-review h3 {
+        margin: 0 0 15px 0;
+        color: #333;
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+
+    .answers-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .answer-item {
+        padding: 12px;
+        background: white;
+        border-left: 4px solid #ccc;
+        border-radius: 4px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.95rem;
+    }
+
+    .answer-item.correct {
+        border-left-color: #28a745;
+        background: #f0f9f5;
+    }
+
+    .answer-item.incorrect {
+        border-left-color: #dc3545;
+        background: #fdf3f3;
+    }
+
+    .answer-word-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .answer-word {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 4px;
+    }
+
+    .answer-user-answer {
+        font-size: 0.85rem;
+        color: #666;
+    }
+
+    .answer-status {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-shrink: 0;
+        margin-left: 10px;
+    }
+
+    .answer-badge {
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .answer-badge.correct {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .answer-badge.incorrect {
+        background: #f8d7da;
+        color: #721c24;
+    }
+
+    .answer-points {
+        background: #fff3cd;
+        color: #856404;
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        white-space: nowrap;
     }
 
     /* Result Actions */
@@ -838,16 +1082,17 @@
         game_config_id: null,
         level_id: null,
         viewer_id: null,
+        event_id: null,
     };
     
     let gameState = {
-        shuffledWord: '',
-        correctWord: '',
-        timeLeft: 60,
+        allWords: [],
+        currentWordIndex: 0,
+        answers: [],
         timeLimit: 60,
-        startTime: null,
+        overallStartTime: null,
         isAnswerSubmitted: false,
-        timeSpent: 0,
+        wordStartTime: null,
     };
     
     let timerInterval = null;
@@ -859,11 +1104,12 @@
         currentGameConfig.game_config_id = urlParams.get('game_config_id') || 1;
         currentGameConfig.level_id = urlParams.get('level_id') || 1;
         currentGameConfig.viewer_id = urlParams.get('viewer_id') || 1;
+        currentGameConfig.event_id = urlParams.get('event_id') || 1;
         
         // Allow Enter key to submit
         document.getElementById('answerInput')?.addEventListener('keypress', function(event) {
             if (event.key === 'Enter') {
-                submitAnswer();
+                submitWord();
             }
         });
         
@@ -879,75 +1125,172 @@
         fetch(`/games/word-shuffle/start/?game_config_id=${currentGameConfig.game_config_id}&level_id=${currentGameConfig.level_id}&viewer_id=${currentGameConfig.viewer_id}`)
             .then(response => response.json())
             .then(data => {
+                // Update level display (both success and error cases)
+                if (data.game_session) {
+                    document.getElementById('levelName').textContent = data.game_session.level_name;
+                    document.getElementById('timeLeft').textContent = data.game_session.time_limit_per_word + 's';
+                }
+                
                 if (data.success) {
-                    gameState.shuffledWord = data.game_session.shuffled_word;
-                    gameState.correctWord = data.session_data.correct_word;
-                    gameState.timeLimit = data.game_session.time_limit;
-                    gameState.timeLeft = data.game_session.time_limit;
-                    gameState.startTime = Date.now();
-                    gameState.isAnswerSubmitted = false;
+                    gameState.allWords = data.game_session.words;
+                    gameState.timeLimit = data.game_session.time_limit_per_word;
+                    gameState.currentWordIndex = 0;
+                    gameState.answers = [];
+                    gameState.overallStartTime = Date.now();
                     
                     // Display game
-                    document.getElementById('levelName').textContent = data.game_session.level_name;
-                    document.getElementById('shuffledWord').textContent = data.game_session.shuffled_word;
-                    document.getElementById('answerInput').value = '';
-                    document.getElementById('answerInput').disabled = false;
-                    document.getElementById('submitBtn').disabled = false;
-                    document.getElementById('answerInput').focus();
+                    document.getElementById('totalWords').textContent = gameState.allWords.length;
                     
                     document.getElementById('loadingContent').style.display = 'none';
                     document.getElementById('gameContent').style.display = 'block';
                     document.getElementById('resultContent').style.display = 'none';
                     
-                    // Start timer
-                    startTimer();
+                    loadWord(0);
                 } else {
-                    alert('Error loading game: ' + data.error);
+                    // Handle error
+                    document.getElementById('loadingContent').style.display = 'none';
+                    
+                    // Show error message
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'error-screen';
+                    errorDiv.innerHTML = `
+                        <div class="error-card">
+                            <h2>⚠️ Cannot Start Game</h2>
+                            <p>${data.error}</p>
+                            <a href="/raffle/games/?viewer_id=${currentGameConfig.viewer_id}&event_id=${currentGameConfig.event_id}" class="btn btn-error">
+                                ← Back
+                            </a>
+                        </div>
+                    `;
+                    document.querySelector('.main-game-area').innerHTML = errorDiv.innerHTML;
                 }
             })
             .catch(error => {
                 console.error('Error:', error);
-                alert('Failed to load game');
+                document.getElementById('loadingContent').style.display = 'none';
+                
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error-screen';
+                errorDiv.innerHTML = `
+                    <div class="error-card">
+                        <h2>⚠️ Error</h2>
+                        <p>Failed to load game. Please try again.</p>
+                        <a href="/raffle/games/?viewer_id=${currentGameConfig.viewer_id}&event_id=${currentGameConfig.event_id}" class="btn btn-error">
+                            ← Back
+                        </a>
+                    </div>
+                `;
+                document.querySelector('.main-game-area').innerHTML = errorDiv.innerHTML;
             });
+    }
+
+    function loadWord(index) {
+        if (index >= gameState.allWords.length) {
+            // All words answered, show final result
+            submitAllAnswers();
+            return;
+        }
+
+        gameState.currentWordIndex = index;
+        gameState.isAnswerSubmitted = false;
+        gameState.wordStartTime = Date.now();
+        
+        const word = gameState.allWords[index];
+        
+        // Update UI
+        document.getElementById('currentWordNum').textContent = index + 1;
+        document.getElementById('totalWords').textContent = gameState.allWords.length;
+        document.getElementById('shuffledWord').textContent = word.shuffled;
+        document.getElementById('pointsReward').textContent = word.points;
+        document.getElementById('answerInput').value = '';
+        document.getElementById('answerInput').disabled = false;
+        document.getElementById('submitBtn').disabled = false;
+        document.getElementById('submitBtnText').textContent = index === gameState.allWords.length - 1 ? 'FINISH' : 'NEXT WORD';
+        document.getElementById('answerInput').focus();
+        
+        // Update progress
+        const progress = ((index + 1) / gameState.allWords.length) * 100;
+        document.getElementById('progressBar').style.width = progress + '%';
+        document.getElementById('progressPercentage').textContent = Math.round(progress) + '%';
+        
+        startTimer();
     }
 
     function startTimer() {
         if (timerInterval) clearInterval(timerInterval);
         
+        // For each word, use time limit and show on display
         timerInterval = setInterval(function() {
-            const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
-            gameState.timeLeft = Math.max(0, gameState.timeLimit - elapsed);
+            const elapsed = Math.floor((Date.now() - gameState.wordStartTime) / 1000);
+            const timeLeft = Math.max(0, gameState.timeLimit - elapsed);
             
-            document.getElementById('timeLeft').textContent = gameState.timeLeft + 's';
+            document.getElementById('timeLeft').textContent = timeLeft + 's';
             
             // Change color based on time
             const timeDisplay = document.getElementById('timeLeft');
-            if (gameState.timeLeft <= 10) {
+            if (timeLeft <= 10) {
                 timeDisplay.className = 'stat-value stat-timer critical';
             } else {
                 timeDisplay.className = 'stat-value stat-timer';
             }
             
-            if (gameState.timeLeft === 0) {
+            if (timeLeft === 0) {
                 clearInterval(timerInterval);
                 if (!gameState.isAnswerSubmitted) {
-                    autoSubmitAnswer();
+                    autoSubmitWord();
                 }
             }
         }, 100);
     }
 
-    function submitAnswer() {
+    function submitWord() {
         if (gameState.isAnswerSubmitted) return;
         
         gameState.isAnswerSubmitted = true;
         clearInterval(timerInterval);
         
         const userAnswer = document.getElementById('answerInput').value.trim().toUpperCase();
-        const timeSpent = Math.floor((Date.now() - gameState.startTime) / 1000);
-        gameState.timeSpent = timeSpent;
+        const timeSpent = Math.floor((Date.now() - gameState.wordStartTime) / 1000);
+        const currentWord = gameState.allWords[gameState.currentWordIndex];
+        const correctWord = currentWord.word;
         
-        // Disable input and button during submission
+        // Store answer
+        gameState.answers.push({
+            word_content_id: currentWord.id,
+            user_answer: userAnswer,
+            correct_word: correctWord,
+            time_spent: timeSpent,
+            points: currentWord.points,
+            correct: userAnswer === correctWord,
+        });
+        
+        // Move to next word
+        loadWord(gameState.currentWordIndex + 1);
+    }
+
+    function autoSubmitWord() {
+        const timeSpent = gameState.timeLimit;
+        const currentWord = gameState.allWords[gameState.currentWordIndex];
+        
+        // Auto submit with empty answer
+        gameState.answers.push({
+            word_content_id: currentWord.id,
+            user_answer: '',
+            correct_word: currentWord.word,
+            time_spent: timeSpent,
+            points: currentWord.points,
+            correct: false,
+        });
+        
+        loadWord(gameState.currentWordIndex + 1);
+    }
+
+    function submitAllAnswers() {
+        clearInterval(timerInterval);
+        
+        const totalTimeSpent = Math.floor((Date.now() - gameState.overallStartTime) / 1000);
+        
+        // Disable input and button
         document.getElementById('answerInput').disabled = true;
         document.getElementById('submitBtn').disabled = true;
         
@@ -958,9 +1301,8 @@
                 'X-CSRFToken': getCookie('csrftoken'),
             },
             body: JSON.stringify({
-                user_answer: userAnswer,
-                correct_word: gameState.correctWord,
-                time_spent: timeSpent,
+                answers: gameState.answers,
+                total_time_spent: totalTimeSpent,
                 time_limit: gameState.timeLimit,
                 game_config_id: currentGameConfig.game_config_id,
                 level_id: currentGameConfig.level_id,
@@ -969,74 +1311,90 @@
         })
         .then(response => response.json())
         .then(data => {
-            displayResult(data.result);
+            if (data.success) {
+                displayFinalResult(data.result);
+            } else {
+                alert('Error submitting answers: ' + data.error);
+            }
         })
         .catch(error => {
             console.error('Error:', error);
-            alert('Failed to submit answer');
-            gameState.isAnswerSubmitted = false;
-            document.getElementById('answerInput').disabled = false;
-            document.getElementById('submitBtn').disabled = false;
+            alert('Failed to submit answers');
         });
     }
 
-    function autoSubmitAnswer() {
-        // Auto submit with empty answer if time runs out
+    function displayFinalResult(result) {
         const resultCard = document.getElementById('resultCard');
-        resultCard.className = 'result-card error';
-        gameState.timeSpent = gameState.timeLimit;
+        const totalCorrect = result.correct_count;
+        const totalWords = result.total_words;
         
-        document.getElementById('resultTitle').textContent = '⏰ Time\'s Up!';
-        document.getElementById('resultMessage').textContent = `The correct word was: <strong>${gameState.correctWord}</strong>`;
-        document.getElementById('resultScore').textContent = '0';
-        document.getElementById('resultTime').textContent = gameState.timeSpent;
-        
-        document.getElementById('gameContent').style.display = 'none';
-        document.getElementById('resultContent').style.display = 'block';
-    }
-
-    function displayResult(result) {
-        const resultCard = document.getElementById('resultCard');
-        
-        if (result.is_correct) {
+        // Determine card style based on performance
+        if (totalCorrect === totalWords) {
             resultCard.className = 'result-card success';
-            document.getElementById('resultTitle').textContent = '✅ Correct!';
+            document.getElementById('resultTitle').textContent = '🎉 Perfect Score!';
+            document.getElementById('resultSubtitle').textContent = 'You got all words correct!';
+        } else if (totalCorrect >= totalWords * 0.75) {
+            resultCard.className = 'result-card success';
+            document.getElementById('resultTitle').textContent = '✅ Excellent!';
+            document.getElementById('resultSubtitle').textContent = 'Great job!';
+        } else if (totalCorrect >= totalWords * 0.5) {
+            resultCard.className = 'result-card success';
+            document.getElementById('resultTitle').textContent = '👍 Good Effort!';
+            document.getElementById('resultSubtitle').textContent = 'Keep practicing!';
         } else {
             resultCard.className = 'result-card error';
-            document.getElementById('resultTitle').textContent = '❌ Wrong Answer';
+            document.getElementById('resultTitle').textContent = '💪 Keep Trying!';
+            document.getElementById('resultSubtitle').textContent = 'You can do better!';
         }
         
-        document.getElementById('resultMessage').textContent = result.message;
-        document.getElementById('resultScore').textContent = result.score;
-        document.getElementById('resultTime').textContent = gameState.timeSpent;
+        // Display stats
+        document.getElementById('correctCount').textContent = totalCorrect;
+        document.getElementById('totalAttempted').textContent = totalWords;
+        document.getElementById('resultScore').textContent = result.total_score;
+        document.getElementById('resultTime').textContent = result.total_time_spent;
         
+        // Display answer review with bonus points
+        const answersList = document.getElementById('answersList');
+        answersList.innerHTML = '';
+        
+        result.answers.forEach((answer, index) => {
+            const answerDiv = document.createElement('div');
+            answerDiv.className = `answer-item ${answer.correct ? 'correct' : 'incorrect'}`;
+            
+            let scoreDisplay = '';
+            if (answer.correct) {
+                scoreDisplay = `<span class="answer-points">${answer.points} pts`;
+                if (answer.fast_bonus > 0) {
+                    scoreDisplay += ` + ${answer.fast_bonus} ⚡</span>`;
+                } else {
+                    scoreDisplay += `</span>`;
+                }
+            }
+            
+            answerDiv.innerHTML = `
+                <div class="answer-word-info">
+                    <div class="answer-word">${index + 1}. ${answer.word}</div>
+                    <div class="answer-user-answer">You answered: <strong>${answer.user_answer || '(skipped)'}</strong></div>
+                </div>
+                <div class="answer-status">
+                    <span class="answer-badge ${answer.correct ? 'correct' : 'incorrect'}">
+                        ${answer.correct ? '✓ Correct' : '✗ Wrong'}
+                    </span>
+                    ${scoreDisplay}
+                </div>
+            `;
+            answersList.appendChild(answerDiv);
+        });
+        
+        // Hide game, show result
         document.getElementById('gameContent').style.display = 'none';
         document.getElementById('resultContent').style.display = 'block';
-    }
-
-    function loadNextWord() {
-        document.getElementById('resultContent').style.display = 'none';
-        startGame();
     }
 
     function endGame() {
-        // Redirect to viewer dashboard
-        window.location.href = '/';
-    }
-
-    function displayLeaderboard(leaderboard) {
-        const tbody = document.getElementById('leaderboardBody');
-        tbody.innerHTML = '';
-        
-        leaderboard.forEach(entry => {
-            const row = tbody.insertRow();
-            row.innerHTML = `
-                <td><strong>${entry.rank}${entry.rank === 1 ? '🥇' : entry.rank === 2 ? '🥈' : entry.rank === 3 ? '🥉' : ''}</strong></td>
-                <td>${entry.viewer_name}</td>
-                <td><strong>${entry.score} pts</strong></td>
-                <td>${entry.attempts_count}</td>
-            `;
-        });
+        // Redirect to games list with viewer and event info
+        const gameListUrl = `/raffle/games/?viewer_id=${currentGameConfig.viewer_id}&event_id=${currentGameConfig.event_id}`;
+        window.location.href = gameListUrl;
     }
 
     function getCookie(name) {

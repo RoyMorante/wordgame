@@ -26,13 +26,6 @@
                             <span class="stat-value-text">{{ viewer.full_name }}</span>
                         </div>
                     </div>
-                    <div class="stat-card highlight">
-                        <span class="stat-icon">⭐</span>
-                        <div class="stat-content">
-                            <span class="stat-label">Current Score</span>
-                            <span class="stat-value-score">{{ raffle_entry.game_score }}</span>
-                        </div>
-                    </div>
                     <div class="stat-card">
                         <span class="stat-icon">🏆</span>
                         <div class="stat-content">
@@ -93,22 +86,10 @@
                                     <!-- Game Stats Row -->
                                     <div class="game-stats-row">
                                         <div class="game-stat-item">
-                                            <span class="stat-label-small">Points</span>
-                                            <span class="stat-value-small">{{ item.game.default_time_limit }}</span>
-                                        </div>
-                                        <div class="game-stat-item">
                                             <span class="stat-label-small">Type</span>
                                             <span class="stat-value-small type-badge">{{ item.game.game_type }}</span>
                                         </div>
                                     </div>
-                                </div>
-
-                                <!-- Play Button -->
-                                <div class="game-card-action">
-                                    <a href="{% url 'raffle:start_game' %}?game_config_id={{ item.game.id }}&viewer_id={{ viewer.id }}&event_id={{ event.id }}"
-                                       class="play-button">
-                                        <span class="play-icon">▶</span> PLAY NOW
-                                    </a>
                                 </div>
                             </div>
                         </div>
@@ -133,29 +114,29 @@
                     <div class="instruction-item">
                         <span class="instruction-number">1</span>
                         <div class="instruction-content">
-                            <h6>Select a Game</h6>
-                            <p>Choose from available games and pick your difficulty level</p>
+                            <h6>Choose a Game</h6>
+                            <p>Browse available games and select one that interests you</p>
                         </div>
                     </div>
                     <div class="instruction-item">
                         <span class="instruction-number">2</span>
                         <div class="instruction-content">
-                            <h6>Play & Score</h6>
-                            <p>Complete challenges to earn points and test your skills</p>
+                            <h6>Pick Your Difficulty</h6>
+                            <p>Click on Easy, Medium, or Hard to start the challenge</p>
                         </div>
                     </div>
                     <div class="instruction-item">
                         <span class="instruction-number">3</span>
                         <div class="instruction-content">
-                            <h6>Raffle Entry</h6>
-                            <p>Your combined score enters you into the raffle draw</p>
+                            <h6>Complete the Challenge</h6>
+                            <p>Answer all the questions and earn points based on your accuracy and speed</p>
                         </div>
                     </div>
                     <div class="instruction-item">
                         <span class="instruction-number">4</span>
                         <div class="instruction-content">
-                            <h6>Win Prizes</h6>
-                            <p>High scorers have better chances to win fantastic prizes!</p>
+                            <h6>Earn Raffle Chances</h6>
+                            <p>Your total score increases your chances to win fantastic prizes!</p>
                         </div>
                     </div>
                 </div>
@@ -164,8 +145,8 @@
 
         <!-- Back Button Section -->
         <div class="back-section">
-            <a href="javascript:history.back()" class="back-button">
-                <span class="back-icon">←</span> Back
+            <a href="/?viewer_id={{ viewer.id }}&event_id={{ event.id }}" class="back-button">
+                <span class="back-icon">←</span> Back to Dashboard
             </a>
         </div>
     </div>
